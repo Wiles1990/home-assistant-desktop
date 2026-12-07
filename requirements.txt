@@ -1,0 +1,12 @@
+pywebview>=6.2
+sounddevice>=0.5
+numpy
+websockets>=14
+miniaudio>=1.60
+pystray>=0.19
+pillow
+keyring>=25
+requests
+charset_normalizer
+openwakeword>=0.6
+onnxruntime>=1.20

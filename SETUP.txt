@@ -1,0 +1,61 @@
+HA Desktop - quick setup
+========================
+
+HA Desktop shows your Home Assistant dashboard in its own window and lets
+you talk to Home Assistant Assist with a wake word or the on-screen mic button.
+
+BEFORE YOU START
+  - Home Assistant needs Assist set up with speech-to-text and text-to-speech
+    (Home Assistant: Settings > Voice assistants).
+  - You need a microphone and speakers.
+
+STEP 1 - Create an access token in Home Assistant
+  1. Open Home Assistant in your browser.
+  2. Click your name at the bottom of the sidebar, then the "Security" tab.
+  3. Under "Long-lived access tokens" click "Create token".
+  4. Name it "HA Desktop" and click OK.
+  5. Copy the token straight away - Home Assistant only shows it once.
+
+STEP 2 - Fill in the HA Desktop setup screen (opens on first launch)
+  Home Assistant address : the address you use in your browser, for example
+                           http://homeassistant.local:8123 or
+                           http://192.168.1.50:8123
+  Dashboard path         : "/" for your default dashboard, or the part of the
+                           browser address after the host, e.g. /lovelace/0
+  Access token           : paste the token from step 1
+  Wake word              : Hey Jarvis, Alexa, Hey Mycroft or Hey Rhasspy
+  Listen for wake word   : "Only when plugged in" is best for laptops/tablets -
+                           on battery, tap the mic button instead
+  Start with Windows     : tick to launch automatically at sign-in
+  Then click "Save and start".
+
+STEP 3 - Log in to the dashboard
+  The dashboard asks you to log in to Home Assistant once. Tick
+  "Keep me logged in".
+
+STEP 4 - Try it
+  Say "Hey Jarvis, what time is it?" or tap the blue mic button
+  (bottom-right of the dashboard).
+
+  Mic button colours:  red = listening, orange = thinking, green = replying
+
+EVERYDAY USE
+  - Closing the window keeps HA Desktop running in the tray (by the clock).
+  - Right-click the tray icon for: Talk now, wake word settings, full screen,
+    reload, start with Windows, Settings and Quit.
+
+TROUBLESHOOTING
+  - Can't reach Home Assistant: check the address works in a browser on this
+    PC, including http:// and the port (usually :8123).
+  - Token rejected: create a new token and paste it in Settings (tray menu).
+  - Wake word not working: check your microphone is the Windows default input,
+    and that you're plugged in (or set "Listen for wake word" to Always).
+  - No spoken reply: test your pipeline in Home Assistant under
+    Settings > Voice assistants.
+  - Log file: %APPDATA%\HADesktop\ha-desktop.log
+
+Wake word detection runs on this PC. Audio only goes to your own Home
+Assistant, and only after the wake word or a tap of the mic button.
+
+Unofficial community app - not affiliated with Home Assistant, Nabu Casa or
+the Open Home Foundation. Wake word models: openWakeWord, CC BY-NC-SA 4.0.
