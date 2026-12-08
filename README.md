@@ -15,7 +15,8 @@ HA Desktop opens your Home Assistant dashboard in its own window, sits in the sy
 - **Battery-aware**: by default the wake word only listens while the PC is **plugged in**. On battery it pauses to save power, and you tap the 🎤 button instead. You can change this to *Always* or *Never*.
 - **Mic button**: a floating button on the dashboard that changes colour while it works (red = listening, orange = thinking, green = replying), with a speech bubble showing what it heard and the answer.
 - **Uses your Assist pipeline**: the same speech-to-text, conversation agent and text-to-speech voice you've set up in Home Assistant. Follow-up questions keep the conversation context.
-- **Tray icon**: Talk now, wake word on/off, full screen, reload, start with Windows, settings.
+- **Battery sharing**: on laptops and tablets, HA Desktop publishes the PC's battery to Home Assistant as `sensor.<pc-name>_battery` and `binary_sensor.<pc-name>_charging` (updated every minute, or straight away when it changes). Dashboards shown inside HA Desktop can also read it from `window.hadBattery` (`level`, `charging`, `name`), to show the battery of the screen the dashboard is on. Turn it off from the tray.
+- **Tray icon**: Talk now, wake word on/off, full screen, reload, start with Windows, share battery, settings.
 - **Secure token storage**: your access token is kept in Windows Credential Manager, not in a plain file.
 
 ## Requirements
@@ -70,6 +71,7 @@ Say **"Hey Jarvis, what time is it?"**, or tap the 🎤 button and ask. You hear
   - **Listen for wake word**: Only when plugged in / Always / Never
   - **Wake word**: choose which phrase to use
   - **Full screen**, **Reload**, **Start with Windows**
+  - **Share battery with Home Assistant** (only on PCs with a battery)
   - **Settings**: change the address, dashboard, token or wake word (leave the token blank to keep the current one)
   - **Quit**
 
@@ -89,6 +91,7 @@ Say **"Hey Jarvis, what time is it?"**, or tap the 🎤 button and ask. You hear
 
 - Wake word detection runs entirely on your PC. No audio leaves it until the wake word is heard or you tap the mic.
 - Audio is sent only to **your** Home Assistant server, which handles it with your Assist pipeline.
+- On PCs with a battery, the battery level and charging state are sent to **your** Home Assistant (turn off in the tray). These entities are recreated by the app within a minute after Home Assistant restarts.
 - Settings live in `%APPDATA%\HADesktop`. The access token is in Windows Credential Manager under "HA Desktop".
 
 ## Uninstall

@@ -48,7 +48,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin:-20px 0 30px
 <li><strong>Battery-aware</strong>: by default the wake word only listens while the PC is <strong>plugged in</strong>. On battery it pauses to save power, and you tap the 🎤 button instead. You can change this to <em>Always</em> or <em>Never</em>.</li>
 <li><strong>Mic button</strong>: a floating button on the dashboard that changes colour while it works (red = listening, orange = thinking, green = replying), with a speech bubble showing what it heard and the answer.</li>
 <li><strong>Uses your Assist pipeline</strong>: the same speech-to-text, conversation agent and text-to-speech voice you've set up in Home Assistant. Follow-up questions keep the conversation context.</li>
-<li><strong>Tray icon</strong>: Talk now, wake word on/off, full screen, reload, start with Windows, settings.</li>
+<li><strong>Battery sharing</strong>: on laptops and tablets, HA Desktop publishes the PC's battery to Home Assistant as <code>sensor.&lt;pc-name&gt;_battery</code> and <code>binary_sensor.&lt;pc-name&gt;_charging</code> (updated every minute, or straight away when it changes). Dashboards shown inside HA Desktop can also read it from <code>window.hadBattery</code> (<code>level</code>, <code>charging</code>, <code>name</code>), to show the battery of the screen the dashboard is on. Turn it off from the tray.</li>
+<li><strong>Tray icon</strong>: Talk now, wake word on/off, full screen, reload, start with Windows, share battery, settings.</li>
 <li><strong>Secure token storage</strong>: your access token is kept in Windows Credential Manager, not in a plain file.</li>
 </ul>
 <h2>Requirements</h2>
@@ -121,6 +122,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin:-20px 0 30px
 <li><strong>Listen for wake word</strong>: Only when plugged in / Always / Never</li>
 <li><strong>Wake word</strong>: choose which phrase to use</li>
 <li><strong>Full screen</strong>, <strong>Reload</strong>, <strong>Start with Windows</strong></li>
+<li><strong>Share battery with Home Assistant</strong> (only on PCs with a battery)</li>
 <li><strong>Settings</strong>: change the address, dashboard, token or wake word (leave the token blank to keep the current one)</li>
 <li><strong>Quit</strong></li>
 </ul>
@@ -167,6 +169,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin:-20px 0 30px
 <ul>
 <li>Wake word detection runs entirely on your PC. No audio leaves it until the wake word is heard or you tap the mic.</li>
 <li>Audio is sent only to <strong>your</strong> Home Assistant server, which handles it with your Assist pipeline.</li>
+<li>On PCs with a battery, the battery level and charging state are sent to <strong>your</strong> Home Assistant (turn off in the tray). These entities are recreated by the app within a minute after Home Assistant restarts.</li>
 <li>Settings live in <code>%APPDATA%\HADesktop</code>. The access token is in Windows Credential Manager under "HA Desktop".</li>
 </ul>
 <h2>Uninstall</h2>
@@ -184,5 +187,5 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin:-20px 0 30px
 <li>Built with <a target="_blank" rel="noopener" href="https://pywebview.flowrl.com/">pywebview</a>, <a target="_blank" rel="noopener" href="https://onnxruntime.ai/">ONNX Runtime</a>, <a target="_blank" rel="noopener" href="https://python-sounddevice.readthedocs.io/">sounddevice</a>, <a target="_blank" rel="noopener" href="https://github.com/irmen/pyminiaudio">miniaudio</a>, <a target="_blank" rel="noopener" href="https://github.com/moses-palmer/pystray">pystray</a> and <a target="_blank" rel="noopener" href="https://websockets.readthedocs.io/">websockets</a>.</li>
 <li>"Home Assistant" is a trademark of the Open Home Foundation. This project is not affiliated with it.</li>
 </ul></main>
-<footer>HA Desktop 1.1.0 · unofficial community app</footer>
+<footer>HA Desktop 1.2.0 · unofficial community app</footer>
 </body></html>

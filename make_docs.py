@@ -45,7 +45,7 @@ footer{{text-align:center;color:var(--muted);font-size:.85rem;margin:-20px 0 30p
 <header><div class="in"><img src="data:image/png;base64,{icon}" alt="">
 <div><h1>{title}</h1><p>{subtitle}</p></div></div></header>
 <main>{body}</main>
-<footer>HA Desktop 1.1.0 · unofficial community app</footer>
+<footer>HA Desktop 1.2.0 · unofficial community app</footer>
 </body></html>"""
 
 

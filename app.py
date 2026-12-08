@@ -29,7 +29,7 @@ from PIL import Image, ImageDraw
 from websockets.sync.client import connect as ws_connect
 
 APP = "HA Desktop"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 ICON = os.path.join(HERE, "icon.png")
 WAKE_WORDS = {  # openWakeWord pre-trained models (downloaded on first use)
@@ -55,6 +55,7 @@ DEFAULTS = {
     "wake_threshold": 0.5,
     "input_device": None,
     "start_fullscreen": False,
+    "report_battery": True,        # publish this PC's battery to Home Assistant
 }
 RATE = 16000
 CHUNK = 1280  # 80 ms, what openWakeWord expects
@@ -170,6 +171,26 @@ def on_mains_power():
     if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)):
         return True
     return s.ACLineStatus != 0  # 1 = online, 255 = unknown (treat as mains)
+
+
+def battery_status():
+    """(percent, charging) for PCs with a battery, else None."""
+    class SPS(ctypes.Structure):
+        _fields_ = [("ACLineStatus", ctypes.c_ubyte), ("BatteryFlag", ctypes.c_ubyte),
+                    ("BatteryLifePercent", ctypes.c_ubyte), ("SystemStatusFlag", ctypes.c_ubyte),
+                    ("BatteryLifeTime", ctypes.c_ulong), ("BatteryFullLifeTime", ctypes.c_ulong)]
+    s = SPS()
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(s)):
+        return None
+    if s.BatteryFlag & 128 or s.BatteryFlag == 255 or s.BatteryLifePercent > 100:
+        return None  # no system battery, or unknown
+    charging = bool(s.BatteryFlag & 8) or s.ACLineStatus == 1
+    return s.BatteryLifePercent, charging
+
+
+def pc_slug():
+    import re
+    return re.sub(r"[^a-z0-9]+", "_", socket.gethostname().lower()).strip("_") or "pc"
 
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
@@ -551,6 +572,7 @@ class App:
         self.tray = None
         self.quitting = False
         self.state = ("idle", "")
+        self.battery = None
 
     # ---- state shown in the window and tray
     def set_state(self, state, text=""):
@@ -627,6 +649,7 @@ class App:
         if u.startswith("http"):
             self.window.evaluate_js(OVERLAY_JS)
             self.set_state(*self.state)
+            self.push_battery()
 
     def on_closing(self):
         if self.quitting:
@@ -647,6 +670,10 @@ class App:
                 save_cfg(self.cfg)
                 self.voice.reload_wake = True
             return f
+
+        def toggle_battery(icon, item):
+            self.cfg["report_battery"] = not self.cfg.get("report_battery", True)
+            save_cfg(self.cfg)
 
         def toggle_auto(icon, item):
             set_autostart(not autostart_enabled())
@@ -675,6 +702,9 @@ class App:
             pystray.MenuItem("Full screen", lambda i, it: self.window.toggle_fullscreen()),
             pystray.MenuItem("Reload", lambda i, it: self.window.load_url(self.dashboard_url())),
             pystray.MenuItem("Start with Windows", toggle_auto, checked=lambda item: autostart_enabled()),
+            pystray.MenuItem("Share battery with Home Assistant", toggle_battery,
+                             checked=lambda item: self.cfg.get("report_battery", True),
+                             visible=battery_status() is not None),
             pystray.MenuItem("Settings", lambda i, it: self.open_setup()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda i, it: self.quit()))
@@ -695,6 +725,53 @@ class App:
         if self.tray:
             self.tray.stop()
         self.window.destroy()
+
+    def battery_reporter(self):
+        """Publish the battery to Home Assistant and to the dashboard page (window.hadBattery)."""
+        slug, host = pc_slug(), socket.gethostname()
+        last, last_post = None, 0.0
+        while not self.quitting:
+            st = battery_status()
+            if st and self.cfg.get("report_battery", True):
+                level, charging = st
+                self.battery = {"level": level, "charging": charging,
+                                "entity": f"sensor.{slug}_battery", "name": host}
+                self.push_battery()
+                if st != last or time.time() - last_post > 60:
+                    try:
+                        self._post_battery(slug, host, level, charging)
+                        last, last_post = st, time.time()
+                    except requests.RequestException as e:
+                        log.info("battery post failed: %s", e)
+            else:
+                self.battery = None
+            time.sleep(15)
+
+    def _post_battery(self, slug, host, level, charging):
+        token = get_token()
+        if not token:
+            return
+        hdr = {"Authorization": "Bearer " + token}
+        base = self.cfg["url"].rstrip("/") + "/api/states/"
+        requests.post(base + f"sensor.{slug}_battery", headers=hdr, timeout=6, json={
+            "state": level, "attributes": {
+                "friendly_name": f"{host} battery", "device_class": "battery",
+                "unit_of_measurement": "%", "state_class": "measurement",
+                "charging": charging, "source": APP}}).raise_for_status()
+        requests.post(base + f"binary_sensor.{slug}_charging", headers=hdr, timeout=6, json={
+            "state": "on" if charging else "off", "attributes": {
+                "friendly_name": f"{host} charging", "device_class": "battery_charging",
+                "source": APP}}).raise_for_status()
+
+    def push_battery(self):
+        if not self.window:
+            return
+        b = self.battery
+        js = ("window.hadBattery=" + (json.dumps(dict(b)) [:-1] + ",\"t\":Date.now()}" if b else "null") + ";")
+        try:
+            self.window.evaluate_js(js)
+        except Exception:
+            pass
 
     def power_watch(self):
         last = None
@@ -742,6 +819,7 @@ class App:
             self.build_tray()
             self.voice.start()
             threading.Thread(target=self.power_watch, daemon=True).start()
+            threading.Thread(target=self.battery_reporter, daemon=True).start()
 
         webview.start(started, private_mode=False,
                       storage_path=os.path.join(DATA, "webview"), gui="edgechromium")
