@@ -5,11 +5,14 @@
 - A floating mic button (and the tray menu) starts a voice request at any time.
 - Voice goes to Home Assistant Assist (same pipeline as the other satellites).
 """
+import concurrent.futures
 import ctypes
+import ipaddress
 import json
 import logging
 import os
 import queue
+import socket
 import sys
 import threading
 import time
@@ -26,7 +29,7 @@ from PIL import Image, ImageDraw
 from websockets.sync.client import connect as ws_connect
 
 APP = "HA Desktop"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HERE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 ICON = os.path.join(HERE, "icon.png")
 WAKE_WORDS = {  # openWakeWord pre-trained models (downloaded on first use)
@@ -55,6 +58,87 @@ DEFAULTS = {
 }
 RATE = 16000
 CHUNK = 1280  # 80 ms, what openWakeWord expects
+
+
+# ---- find Home Assistant on the local network
+def _is_ha(url):
+    try:
+        r = requests.get(url + "/manifest.json", timeout=1.5)
+        return r.ok and "Home Assistant" in r.text
+    except requests.RequestException:
+        return False
+
+
+def _local_subnets():
+    ips = set()
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))
+        ips.add(s.getsockname()[0])
+        s.close()
+    except OSError:
+        pass
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except OSError:
+        pass
+    nets = []
+    for ip in ips:
+        a = ipaddress.ip_address(ip)
+        if a.is_private and not a.is_loopback and not a.is_link_local:
+            n = ipaddress.ip_network(ip + "/24", strict=False)
+            if n not in nets:
+                nets.append(n)
+    return nets
+
+
+def _port_open(host, port):
+    try:
+        with socket.create_connection((str(host), port), timeout=0.6):
+            return True
+    except OSError:
+        return False
+
+
+def discover():
+    """Return Home Assistant URLs found on the local network (IP addresses first)."""
+    found = []
+    ports = (8123, 80, 443)
+    hosts = [h for n in _local_subnets() for h in n.hosts()]
+    with concurrent.futures.ThreadPoolExecutor(128) as ex:
+        jobs = {ex.submit(_port_open, h, p): (h, p) for h in hosts for p in ports}
+        candidates = []
+        for f in concurrent.futures.as_completed(jobs):
+            if f.result():
+                h, p = jobs[f]
+                scheme = "https" if p == 443 else "http"
+                candidates.append(f"{scheme}://{h}" + ("" if p in (80, 443) else f":{p}"))
+        candidates += ["http://homeassistant.local:8123", "http://homeassistant.local"]
+        checks = {ex.submit(_is_ha, u): u for u in candidates}
+        for f in concurrent.futures.as_completed(checks):
+            if f.result():
+                found.append(checks[f])
+    # one entry per server: drop homeassistant.local if its IP was already found
+    ips = {urllib.parse.urlsplit(u).hostname for u in found}
+    out = []
+    for u in sorted(found, key=lambda u: (".local" in u, ipaddress.ip_address(urllib.parse.urlsplit(u).hostname)
+                                            if ".local" not in u else 0)):
+        host = urllib.parse.urlsplit(u).hostname
+        if host.endswith(".local"):
+            try:
+                if socket.gethostbyname(host) in ips:
+                    continue
+            except OSError:
+                pass
+        if not any(urllib.parse.urlsplit(o).hostname == host for o in out):
+            out.append(u)
+    log.info("discovered %s", out)
+    return out
+
+
+def reachable(url):
+    return _is_ha(url.rstrip("/"))
 
 
 def load_cfg():
@@ -409,7 +493,7 @@ button{margin-top:22px;padding:11px 22px;border:none;border-radius:8px;backgroun
 <ol><li>Open Home Assistant → click your name (bottom left) → <b>Security</b> tab.</li>
 <li>Under <b>Long-lived access tokens</b> click <b>Create token</b>, name it “HA Desktop”.</li>
 <li>Copy it and paste it below. It's stored in Windows Credential Manager.</li></ol>
-<label>Home Assistant address</label><input id=url value="%URL%">
+<label>Home Assistant address</label><div style="display:flex;gap:8px"><input id=url value="%URL%" list=found><button type=button id=findbtn onclick="find()" style="margin:0;white-space:nowrap">Find automatically</button></div><datalist id=found></datalist><div id=fmsg style="margin-top:6px;color:#9ad;font-size:13px"></div>
 <label>Dashboard path</label><input id=dash value="%DASH%">
 <label>Access token</label><input id=tok type=password placeholder="Paste token here">
 <label>Wake word</label>
@@ -422,6 +506,18 @@ button{margin-top:22px;padding:11px 22px;border:none;border-radius:8px;backgroun
 <p style="margin-top:26px;font-size:12px;color:#777">HA Desktop %VER% · not affiliated with Home Assistant or the Open Home Foundation.</p>
 <script>
 document.getElementById('mode').value='%MODE%';
+async function find(){
+  const b=document.getElementById('findbtn'), m=document.getElementById('fmsg');
+  b.disabled=true; m.textContent='Searching your network…';
+  const urls = await window.pywebview.api.discover();
+  b.disabled=false;
+  if(!urls.length){ m.textContent='No Home Assistant found. Type its address instead.'; return; }
+  document.getElementById('url').value = urls[0];
+  document.getElementById('found').innerHTML = urls.map(u=>'<option value="'+u+'">').join('');
+  m.textContent = urls.length==1 ? 'Found Home Assistant at '+urls[0]
+                : 'Found '+urls.length+' servers. Using '+urls[0]+' (click the box to pick another).';
+}
+window.addEventListener('pywebviewready', ()=>{ if(%AUTOFIND%) find(); });
 async function save(){
   const r = await window.pywebview.api.save(document.getElementById('url').value,
     document.getElementById('dash').value, document.getElementById('tok').value,
@@ -438,6 +534,9 @@ class Api:
 
     def talk(self):
         self._app.voice.request()
+
+    def discover(self):
+        return discover()
 
     def save(self, url, dash, token, mode, wake_word="hey_jarvis_v0.1", autostart=False):
         return self._app.finish_setup(url, dash, token, mode, wake_word, autostart)
@@ -516,7 +615,8 @@ class App:
         return (SETUP_HTML.replace("%URL%", self.cfg["url"]).replace("%DASH%", self.cfg["dashboard"])
                 .replace("%MODE%", self.cfg["wake_mode"]).replace("%WAKEOPTS%", opts)
                 .replace("%AUTO%", "checked" if autostart_enabled() else "")
-                .replace("%VER%", VERSION).replace("Paste token here", tok_hint))
+                .replace("%VER%", VERSION)
+                .replace("%AUTOFIND%", "true" if not reachable(self.cfg["url"]) else "false").replace("Paste token here", tok_hint))
 
     # ---- window events
     def on_loaded(self):
@@ -606,8 +706,29 @@ class App:
                     self.set_state("idle")
             time.sleep(5)
 
+    def relocate(self):
+        """If the saved address stopped working (e.g. new IP), look for Home Assistant again."""
+        if reachable(self.cfg["url"]):
+            return
+        token = get_token()
+        for url in discover():
+            try:
+                r = requests.get(url + "/api/", headers={"Authorization": "Bearer " + token}, timeout=4)
+            except requests.RequestException:
+                continue
+            if r.ok:
+                log.info("Home Assistant moved: %s -> %s", self.cfg["url"], url)
+                self.cfg["url"] = url
+                save_cfg(self.cfg)
+                return
+
     def run(self):
         first = not get_token()
+        if not first:
+            try:
+                self.relocate()
+            except Exception:
+                log.exception("relocate")
         self.window = webview.create_window(
             "Home Assistant" if not first else "HA Desktop setup",
             url=None if first else self.dashboard_url(),

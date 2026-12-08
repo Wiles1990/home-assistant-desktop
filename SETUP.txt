@@ -17,7 +17,8 @@ STEP 1 - Create an access token in Home Assistant
   5. Copy the token straight away - Home Assistant only shows it once.
 
 STEP 2 - Fill in the HA Desktop setup screen (opens on first launch)
-  Home Assistant address : the address you use in your browser, for example
+  Home Assistant address : found automatically on your local network (or click
+                           Find automatically). Otherwise the address you use in your browser, for example
                            http://homeassistant.local:8123 or
                            http://192.168.1.50:8123
   Dashboard path         : "/" for your default dashboard, or the part of the

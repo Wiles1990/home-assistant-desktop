@@ -21,7 +21,7 @@ The setup screen opens the first time you launch HA Desktop.
 
 | Field | What to enter |
 |---|---|
-| **Home Assistant address** | The address you use in your browser, e.g. `http://homeassistant.local:8123` or `http://192.168.1.50:8123` |
+| **Home Assistant address** | Filled in automatically: the app searches your local network for Home Assistant when setup opens (or click **Find automatically**). Otherwise type the address you use in your browser, e.g. `http://homeassistant.local:8123` or `http://192.168.1.50:8123` |
 | **Dashboard path** | `/` for your default dashboard, or the part of the browser address after the host, e.g. `/lovelace/0` |
 | **Access token** | Paste the token from step 1 |
 | **Wake word** | Hey Jarvis, Alexa, Hey Mycroft or Hey Rhasspy |

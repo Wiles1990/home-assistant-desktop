@@ -1,6 +1,6 @@
 ; HA Desktop installer (Inno Setup 6)
 #define AppName "HA Desktop"
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 #define BuildDir GetEnv("LOCALAPPDATA") + "\HADesktop\build\dist\HA Desktop"
 
 [Setup]

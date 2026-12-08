@@ -45,7 +45,7 @@ HA Desktop opens your Home Assistant dashboard in its own window, sits in the sy
 
 | Field | What to enter |
 |---|---|
-| **Home Assistant address** | The address you use in your browser, e.g. `http://homeassistant.local:8123` or `http://192.168.1.50:8123`. Use `https://…` if you use Nabu Casa or your own domain. |
+| **Home Assistant address** | Filled in automatically: the app searches your local network for Home Assistant when setup opens (or click **Find automatically**). Otherwise type the address you use in your browser, e.g. `http://homeassistant.local:8123` or `http://192.168.1.50:8123`. Use `https://…` if you use Nabu Casa or your own domain. |
 | **Dashboard path** | Which dashboard to show. `/` is your default dashboard; others look like `/lovelace/0` or `/dashboard-kitchen/home`. Copy it from the browser address bar after the address. |
 | **Access token** | Paste the token from step 1. |
 | **Wake word** | Hey Jarvis, Alexa, Hey Mycroft or Hey Rhasspy. |
@@ -77,7 +77,7 @@ Say **"Hey Jarvis, what time is it?"**, or tap the 🎤 button and ask. You hear
 
 | Problem | Fix |
 |---|---|
-| "Couldn't reach Home Assistant" | Check the address works in your browser on the same PC. Include `http://` and the port (usually `:8123`). |
+| "Couldn't reach Home Assistant" | Check the address works in your browser on the same PC. Include `http://` and the port (usually `:8123`), or click **Find automatically** in Settings. If Home Assistant's IP address changes, HA Desktop finds it again by itself at start-up. |
 | "Home Assistant rejected that token" | Create a new long-lived token and paste it in **Settings**. |
 | Wake word doesn't trigger | Check the right microphone is the Windows default (*Settings → System → Sound → Input*). Speak clearly from within a couple of metres. If you're on battery and the mode is *Only when plugged in*, plug in or tap the mic. |
 | It hears me but nothing happens / no voice reply | In Home Assistant, check *Settings → Voice assistants* has a working pipeline with speech-to-text and text-to-speech, and try it there first. |
