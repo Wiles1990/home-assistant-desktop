@@ -16,6 +16,7 @@ HA Desktop opens your Home Assistant dashboard in its own window, sits in the sy
 - **Mic button**: a floating button on the dashboard that changes colour while it works (red = listening, orange = thinking, green = replying), with a speech bubble showing what it heard and the answer.
 - **Uses your Assist pipeline**: the same speech-to-text, conversation agent and text-to-speech voice you've set up in Home Assistant. Follow-up questions keep the conversation context.
 - **Battery sharing**: on laptops and tablets, HA Desktop publishes the PC's battery to Home Assistant as `sensor.<pc-name>_battery` and `binary_sensor.<pc-name>_charging` (updated every minute, or straight away when it changes). Dashboards shown inside HA Desktop can also read it from `window.hadBattery` (`level`, `charging`, `name`), to show the battery of the screen the dashboard is on. Turn it off from the tray.
+- **Listening look**: when the assistant hears you, a **Jarvis HUD** (or your own picture), an Alexa-style **light bar** or a coloured **glass edge** glows on screen, on top of every app or only over the dashboard window. It reacts to your voice, shows what you said and the reply, and has its own colour, size and position settings.
 - **Tray icon**: Talk now, wake word on/off, full screen, reload, start with Windows, share battery, settings.
 - **Secure token storage**: your access token is kept in Windows Credential Manager, not in a plain file.
 
@@ -52,6 +53,7 @@ HA Desktop opens your Home Assistant dashboard in its own window, sits in the sy
 | **Wake word** | Hey Jarvis, Alexa, Hey Mycroft or Hey Rhasspy. |
 | **Listen for the wake word** | *Only when plugged in* (recommended for laptops and tablets), *Always*, or *Never* (button only). |
 | **Start with Windows** | Tick to open HA Desktop automatically when you sign in. |
+| **When the assistant is listening** | Pick **Jarvis HUD**, **Light bar**, **Glass edge** or **Nothing**, then the colour (tick *Blend in neighbouring colours* for a multicolour glow), size, light bar top/bottom, an optional picture for the middle of the Jarvis HUD, whether to darken the screen behind it, whether it shows **on top of everything** or **only inside the dashboard window**, and whether to show what you said and the reply. Click **Preview** to try it. |
 
 Click **Save and start**.
 
@@ -70,6 +72,7 @@ Say **"Hey Jarvis, what time is it?"**, or tap the 🎤 button and ask. You hear
   - **Talk now**: same as tapping the mic button
   - **Listen for wake word**: Only when plugged in / Always / Never
   - **Wake word**: choose which phrase to use
+  - **When listening, show**: Jarvis HUD / Light bar / Glass edge / Nothing, **Preview**, and **More options…** (colour, size and the rest)
   - **Full screen**, **Reload**, **Start with Windows**
   - **Share battery with Home Assistant** (only on PCs with a battery)
   - **Settings**: change the address, dashboard, token or wake word (leave the token blank to keep the current one)

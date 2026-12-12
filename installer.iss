@@ -1,6 +1,6 @@
 ; HA Desktop installer (Inno Setup 6)
 #define AppName "HA Desktop"
-#define AppVersion "1.2.0"
+#define AppVersion "1.5.1"
 #define BuildDir GetEnv("LOCALAPPDATA") + "\HADesktop\build\dist\HA Desktop"
 
 [Setup]
@@ -27,6 +27,10 @@ Compression=lzma2/max
 SolidCompression=yes
 AppMutex=HADesktopSingleInstance
 CloseApplications=yes
+#ifdef SIGN
+SignTool=had
+SignedUninstaller=yes
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"

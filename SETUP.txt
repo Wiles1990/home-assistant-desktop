@@ -28,6 +28,9 @@ STEP 2 - Fill in the HA Desktop setup screen (opens on first launch)
   Listen for wake word   : "Only when plugged in" is best for laptops/tablets -
                            on battery, tap the mic button instead
   Start with Windows     : tick to launch automatically at sign-in
+  When listening         : Jarvis HUD, Light bar, Glass edge or Nothing, plus
+                           colour, size, position and an optional picture.
+                           Click "Preview" to try it.
   Then click "Save and start".
 
 STEP 3 - Log in to the dashboard

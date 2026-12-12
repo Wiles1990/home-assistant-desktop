@@ -10,3 +10,5 @@ requests
 charset_normalizer
 openwakeword>=0.6
 onnxruntime>=1.20
+aioesphomeapi
+zeroconf
